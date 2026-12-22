@@ -9,13 +9,16 @@
 **An open-source ESP32 wearable with one forehead EEG channel and an optional head-motion sensor.**<br>
 Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The detector is tested on public seizure recordings.
 
+🥇 **1st prize at four medical symposia in 2026**<br>
+Confluence (Seth GSMC and KEM Hospital, Mumbai) · Auxesis (GGMC and Sir J.J. Group of Hospitals, Mumbai)<br>
+Respirare (B.J. Government Medical College, Pune) · Hridaya (Terna Medical College, Mumbai)
+
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![platform: ESP32](https://img.shields.io/badge/platform-ESP32-e7352c?logo=espressif&logoColor=white)
 ![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab?logo=python&logoColor=white)
 ![app: Android, Flutter](https://img.shields.io/badge/app-Android,%20Flutter-02569b?logo=flutter&logoColor=white)
 ![tested on: CHB-MIT and SeizeIT2](https://img.shields.io/badge/tested%20on-CHB--MIT%20and%20SeizeIT2-6f42c1)
 ![status: research prototype](https://img.shields.io/badge/status-research%20prototype-orange)
-![awards: four 1st prizes](https://img.shields.io/badge/awards-four%201st%20prizes-d4a017)
 
 **[Safety](#safety-first)** · **[Evidence](#evidence)** · **[Paper](paper/iclt2026_epilepsy_alarm.pdf)** · **[Run it yourself](#run-it-yourself)**
 
@@ -37,7 +40,7 @@ Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The de
 
 ## Contents
 
-[Safety first](#safety-first) · [Achievements](#achievements) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Evidence](#evidence) · [Hardware](#hardware) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Roadmap](#roadmap) · [Tech stack](#tech-stack) · [Licence](#licence)
+[Safety first](#safety-first) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Evidence](#evidence) · [Hardware](#hardware) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Roadmap](#roadmap) · [Tech stack](#tech-stack) · [Licence](#licence)
 
 ## Safety first
 
@@ -47,15 +50,6 @@ Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The de
 >
 > There is **no electrical isolation**. When electrodes touch skin, power it **only from a USB battery bank**. If you or someone you care for has
 > epilepsy, talk to a neurologist about suitable monitoring.
-
-## Achievements
-
-**Four first prizes at medical symposia in 2026**
-
-🥇 **Confluence**, Seth GSMC and KEM Hospital, Mumbai<br>
-🥇 **Auxesis**, GGMC and Sir J.J. Group of Hospitals, Mumbai<br>
-🥇 **Respirare**, B.J. Government Medical College, Pune<br>
-🥇 **Hridaya**, Terna Medical College, Mumbai
 
 ## The problem
 
