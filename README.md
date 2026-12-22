@@ -1,149 +1,239 @@
-# Vera — Open-Source EEG and Head-Motion Seizure Alarm
+<div align="center">
 
-A low-cost ESP32 wearable with one forehead EEG channel and an optional MPU9250 head-motion sensor. It raises local alarms (LED and output pin), serves a small Wi-Fi API for a phone app, and streams data to a Python analyzer. The detection code has been evaluated by replaying public seizure recordings through it; see [`paper/`](paper/) and [`docs/audit_report.md`](docs/audit_report.md).
+<img src="docs/images/banner.svg" alt="Epilepsy Seizure Alert Cap" width="100%">
 
-![Platform](https://img.shields.io/badge/platform-ESP32-blue?style=flat-square)
-![Python](https://img.shields.io/badge/python-3.9%2B-yellow?style=flat-square)
-![App](https://img.shields.io/badge/companion-Flutter%20APK-02569B?style=flat-square)
-![Status](https://img.shields.io/badge/status-research%20prototype-orange?style=flat-square)
+# Epilepsy Seizure Alert Cap
+
+## ***"A low-cost cap that watches for seizures and raises the alarm"***
+
+**An open-source ESP32 wearable with one forehead EEG channel and an optional head-motion sensor.**<br>
+Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The detector is tested on public seizure recordings.
+
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![platform: ESP32](https://img.shields.io/badge/platform-ESP32-e7352c?logo=espressif&logoColor=white)
+![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab?logo=python&logoColor=white)
+![app: Android, Flutter](https://img.shields.io/badge/app-Android,%20Flutter-02569b?logo=flutter&logoColor=white)
+![tested on: CHB-MIT and SeizeIT2](https://img.shields.io/badge/tested%20on-CHB--MIT%20and%20SeizeIT2-6f42c1)
+![status: research prototype](https://img.shields.io/badge/status-research%20prototype-orange)
+
+**[Safety](#safety-first)** · **[Evidence](#evidence)** · **[Paper](paper/iclt2026_epilepsy_alarm.pdf)** · **[Run it yourself](#run-it-yourself)**
+
+<table>
+  <tr>
+    <td align="center" width="25%"><h3>🧠 Sense</h3><sub>One EEG channel, plus head motion if you add it</sub></td>
+    <td align="center" width="25%"><h3>⚡ Decide on the cap</h3><sub>The alarm works with no phone, laptop or internet</sub></td>
+    <td align="center" width="25%"><h3>🚨 Alert</h3><sub>RGB light, output pin and phone app</sub></td>
+    <td align="center" width="25%"><h3>📊 Honest evidence</h3><sub>Replayed on public recordings, limits stated</sub></td>
+  </tr>
+</table>
+
+> **What is new:** each signal is compared with *its own* recent past, so the detector needs no gain setting and no per-user
+> calibration. A convulsive alarm needs brain activity **and** movement together.
+
+</div>
 
 ---
 
-> ## ⚠️ Important Safety & Medical Disclaimer
-> This is a **hobbyist / research prototype**, not a certified medical device. It has **not** been clinically validated and must **never** be used as someone's sole means of seizure detection or as a substitute for prescribed monitoring, medication, or professional medical care. There is no electrical isolation — when electrodes are touching skin, power the system **only from a USB battery bank**, never a mains-connected supply. False negatives (missed seizures) and false positives are both expected. If you or someone you care for has epilepsy, talk to a neurologist about appropriate monitoring equipment.
+## Contents
 
----
+[Safety first](#safety-first) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Evidence](#evidence) · [Hardware](#hardware) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Recognition](#recognition) · [Roadmap](#roadmap) · [Tech stack](#tech-stack) · [Licence](#licence)
 
-## Repository layout
+## Safety first
 
-| Folder | Contents |
+> [!CAUTION]
+> **This is a research prototype, not a medical device.** It has not been clinically validated and must never be anyone's only
+> means of seizure detection, or replace prescribed monitoring, medicine or professional care. Missed seizures and false alarms are both expected.
+>
+> There is **no electrical isolation**. When electrodes touch skin, power it **only from a USB battery bank**. If you or someone you care for has
+> epilepsy, talk to a neurologist about suitable monitoring.
+
+## The problem
+
+Seizures can happen when nobody is watching, and clinical EEG is expensive and stays in the hospital. This project asks how far a very
+low-cost cap can go, and answers with evidence instead of promises.
+
+## See it
+
+<table>
+  <tr>
+    <td colspan="2"><a href="docs/system_diagram.png"><img src="docs/system_diagram.png" alt="System: electrodes, BioAmp Pill, buffer and filter, ESP32, motion sensor, local alarm and Wi-Fi" width="100%"></a><br><sub><b>The system as built in the firmware.</b> EEG path on top, motion sensor below, alarms on the right.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/circuit_diagram.png"><img src="docs/circuit_diagram.png" alt="Circuit diagram"></a><br><sub><b>The circuit.</b> Electrodes to amplifier, buffer, filter and ESP32.</sub></td>
+    <td width="50%"><a href="docs/block_diagram.png"><img src="docs/block_diagram.png" alt="Concept block diagram with cloud and caregiver features"></a><br><sub><b>The wider concept.</b> Includes ideas that are not built, such as cloud storage and SMS alerts.</sub></td>
+  </tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart LR
+    E([EEG electrodes<br/>FP1 · FP2 · ear]) --> P[BioAmp Pill<br/>LM358 · RC filter] --> M[ESP32]
+    I([MPU9250<br/>head motion, optional]) --> M
+    M --> L([RGB light +<br/>500 ms output pulse])
+    M -->|own Wi-Fi network| A([Phone app])
+    M -->|USB serial| D([Python analyser])
+```
+
+Both the firmware and the Python analyser move through four states:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    NORMAL --> BROWNOUT: early signs
+    BROWNOUT --> BLACKOUT: active seizure
+    BLACKOUT --> POST_ICTAL: recovery
+    POST_ICTAL --> NORMAL
+```
+
+| State | Light | Meaning |
+|---|---|---|
+| **NORMAL** | 🟢 Steady green | Nothing unusual |
+| **BROWNOUT** | 🔵 Blinking blue | Possible early signs |
+| **BLACKOUT** | 🔴 Blinking red | Seizure alarm; 500 ms pulse on GPIO 18 |
+| **POST-ICTAL** | 🟣 Blinking purple | Recovery |
+
+### Three detectors
+
+| Detector | How it decides |
 |---|---|
-| [`firmware/`](firmware/) | ESP32 firmware: `eeg_only/` (EEG state machine), `eeg_motion/` (EEG + MPU9250 detectors), `mpu9250_bringup/` (wiring check), `tests/` (host check of the detector), `tools/` (serial logger) |
-| [`analyzer/`](analyzer/) | `seizure_monitor.py` — Python desktop analyzer and live dashboard |
-| [`app/`](app/) | `vera_app.apk` — Android companion app |
-| [`hardware/`](hardware/) | Wiring reference (`PIN_CONNECTIONS.md`) |
-| [`evaluation/`](evaluation/) | Replay evaluation on CHB-MIT and SeizeIT2, stored results, and the audit scripts |
-| [`paper/`](paper/) | LaTeX source, figures and PDF of the paper |
-| [`docs/`](docs/) | Block and circuit diagrams, system diagram, audit report |
+| **EEG only** (`firmware/eeg_only`) | Learns the normal deviation for 90 s, then alerts at mean + 2.5σ and alarms at mean + 4.0σ, with confirmation counters |
+| **EEG + motion** (`firmware/eeg_motion`) | Divides each signal by its own median over the previous 30 to 330 s. EEG **or** motion raises BROWNOUT; EEG **and** motion together for 30 s raise BLACKOUT |
+| **Python analyser** (`analyzer/`) | Three markers per window: line length, delta/alpha ratio and high-frequency energy. A change needs 2 of 3, plus repeated confirmation; artefacts are skipped |
 
-## Overview
+Set `DETECTOR_MODE 0` to return the EEG + motion firmware to EEG-only behaviour. Without a motion sensor it falls back by itself. Details: [firmware/README.md](firmware/README.md).
 
-```
-   EEG electrodes (FP1 / FP2 / ear ground)         MPU9250 (I2C, optional)
-            │                                         │
-   EXG BioAmp Pill → LM358 buffer → RC filter         │
-            │                                         │
-            └──────────────► ESP32 ◄──────────────────┘
-                     (GPIO34 ADC ~200 Hz, I2C 25 Hz)
-                       ┌────────┴─────────┐
-                  USB Serial        Wi-Fi AP "Vera_EEG_Cap"
-                       │                  │
-              analyzer/seizure_monitor.py   app/vera_app.apk
-```
+## Evidence
 
-The ESP32 always runs its own on-device detector, so the RGB LED and the emergency output pin work with nothing else connected. The Python analyzer adds a heavier multi-feature classifier; the phone app is a wireless front-end for the on-device detector.
+All results come from **replaying public recordings through the detection code**, not from people wearing the cap.
+
+| Dataset | Detector | Seizures found | False alarms |
+|---|---|:---:|:---:|
+| **CHB-MIT**, 23 subjects | Baseline-normalised EEG, held-out subjects | **52.1%** | 0.97 per **hour** |
+| **SeizeIT2**, 125 patients | EEG + motion convulsive alarm (exploratory) | **38 of 52** | 0.51 per **day** |
+
+<p align="center"><img src="paper/figures/seizeit2_results.png" alt="SeizeIT2 results: seizures detected by type, and detection against false alarms per day" width="850"></p>
+
+- CHB-MIT has no FP1-FP2 channel, so it was *derived* from neighbouring channels.
+- SeizeIT2 uses behind-the-ear EEG and a neck-worn motion sensor, not this cap. The 52 are focal-to-bilateral tonic-clonic seizures.
+- The C++ detector on the ESP32 matches the Python evaluation on all 2,850 SeizeIT2 recordings.
+
+Read more: [evaluation/](evaluation/) · [audit report](docs/audit_report.md) · [paper (PDF)](paper/iclt2026_epilepsy_alarm.pdf)
 
 ## Hardware
 
-Signal chain: `Ag/AgCl electrodes → EXG BioAmp Pill (gain ×1000) → LM358 voltage follower → 10 kΩ/100 nF RC filter (f_c ≈ 159 Hz) → ESP32 GPIO34 (12-bit ADC)`. Optional motion sensor: MPU9250 on I²C (SDA GPIO21, SCL GPIO22, address 0x68). Full wiring is in [`hardware/PIN_CONNECTIONS.md`](hardware/PIN_CONNECTIONS.md).
+`Electrodes → EXG BioAmp Pill (nominal gain 1000) → LM358 buffer → 10 kΩ / 100 nF filter → ESP32 GPIO 34`
 
-| GPIO | Function |
+| GPIO | Use |
 |---|---|
-| 34 | EEG signal in (ADC1_CH6) |
-| 35 | Battery voltage divider (ADC1_CH7) |
+| 34 | EEG input |
+| 35 | Battery voltage |
 | 2 | Heartbeat LED |
-| 18 | Mobile/BT trigger — 500 ms HIGH pulse on seizure onset |
-| 25 / 26 / 27 | RGB status LED (Green / Red / Blue) |
-| 21 / 22 | I²C SDA / SCL for the MPU9250 |
+| 18 | 500 ms trigger pulse on an alarm |
+| 25 / 26 / 27 | Green / red / blue light |
+| 21 / 22 | SDA / SCL for the MPU9250 (address 0x68) |
 
-## How detection works
+Full wiring: **[hardware/PIN_CONNECTIONS.md](hardware/PIN_CONNECTIONS.md)**
 
-A four-state machine runs on both the firmware and the Python script:
+## Run it yourself
 
-```
-NORMAL → BROWNOUT (pre-ictal/aura) → BLACKOUT (active seizure) → POST-ICTAL (recovery) → NORMAL
-```
+**1. Wire** the front end, and the MPU9250 if you use it. `firmware/mpu9250_bringup/` checks the motion wiring.
 
-- **EEG-only firmware (`firmware/eeg_only`):** tracks an EMA baseline and the absolute deviation from it, fits an adaptive mean/σ model after a 90 s warm-up, and sets brownout/blackout thresholds at `μ + 2.5σ` and `μ + 4.0σ`, with confirmation counters.
-- **EEG-plus-motion firmware (`firmware/eeg_motion`):** adds a baseline-normalized detector. Each per-second signal (EEG deviation, head-acceleration magnitude) is divided by its own median over the previous 30–330 s, so no gain or per-user calibration is needed. A *general* event (EEG **or** motion) drives BROWNOUT; a *convulsive* alarm (EEG **and** motion together for 30 s) drives BLACKOUT. Set `DETECTOR_MODE 0` to restore the EEG-only behaviour. See [`firmware/README.md`](firmware/README.md).
-- **Python analyzer:** three EEG markers per window — line-length, delta/alpha ratio and high-frequency energy ratio — each with an adaptive threshold; a state change needs 2 of 3 markers plus consecutive confirmations, and artifact epochs are excluded.
+**2. Flash** with Arduino IDE 2.x and the `esp32` board package **2.0.x**. No extra libraries.
 
-## Evidence and limits
+| Version | Sketch |
+|---|---|
+| EEG + motion | `firmware/eeg_motion/seizure_monitor_eeg_motion` |
+| EEG only | `firmware/eeg_only/seizure_monitor_eeg` |
 
-All performance figures come from **software replay of public datasets**, not from the hardware:
+> [!WARNING]
+> The Wi-Fi password in the code is `12345678`. Change it before real use.
 
-- CHB-MIT (23 subjects, FP1–FP2 *derived* from bipolar channels): the baseline-normalized EEG detector reached 52.1 % of seizures at 0.97 false alarms/hour on held-out subjects.
-- SeizeIT2 (125 patients, behind-the-ear EEG and a neck-worn motion sensor): the EEG-and-motion convulsive alarm detected 38 of 52 focal-to-bilateral tonic–clonic seizures at 0.51 false alarms/day. This analysis is exploratory.
-- No bench measurements, no recordings from the device, and no human testing are included. The firmware has not been timed on the ESP32.
+**3. Power** from a USB battery bank once electrodes are on skin.
 
-Details, caveats and how to reproduce are in [`evaluation/`](evaluation/) and [`docs/audit_report.md`](docs/audit_report.md).
+**4. Watch it** on a phone, a laptop, or both.
 
-## 📡 ESP32 firmware (`firmware/`)
+<details open>
+<summary><b>📱 Phone app</b></summary>
 
-- WiFi access point: **SSID `Vera_EEG_Cap`, password `12345678`**, IP `192.168.4.1` (no router/internet required)
-- REST API (CORS-enabled, JSON):
+1. Copy `app/vera_app.apk` to an Android phone and allow *Install unknown apps*.
+2. Join the cap's Wi-Fi network, `Vera_EEG_Cap`. No internet is needed.
+3. Open the app: live state, battery, seizure duration and waveform.
 
-  | Endpoint | Description |
-  |---|---|
-  | `GET /status` | Current state, battery %, seizure duration, active thresholds, simulation flag |
-  | `GET /eeg` | Last 128 raw EEG samples (≈640 ms at 200 Hz) for waveform display |
-  | `GET /simulate?state=NORMAL\|BROWNOUT\|BLACKOUT\|POST-ICTAL` | Forces the LED/API to report a given state for demos — the real detection pipeline keeps running underneath and is unaffected |
+The buttons for each state let you demo the alert without electrodes. *(The file and network names come from the code and still use an older project name.)*
 
-- Serial stream (115200 baud): `eegValue baseline diff state adaptThreshold`, one line per sample (~200 Hz). Lines starting with `#` are firmware debug logs and are ignored by the parser.
-- Non-blocking RGB LED (green = normal, blue blink = brownout, red blink = blackout, purple blink = post-ictal) and a heartbeat LED that only pulses while NORMAL.
-- Battery percentage from a voltage-divider on GPIO35, logged every 60 s.
+</details>
 
-## 🖥️ Python analyzer (`analyzer/seizure_monitor.py`)
+<details open>
+<summary><b>💻 Python analyser</b></summary>
 
 ```bash
 pip install pyserial numpy scipy matplotlib requests
 python analyzer/seizure_monitor.py
 ```
 
-- Reads the serial stream, runs Welch PSD + the three-marker classifier above on a rolling 512-sample buffer (analysis throttled to ~10 Hz to avoid sub-second state flicker).
-- 11-panel live dashboard: raw EEG + baseline, diff signal, PSD, band-power bars, score history, line-length / DAR / HFE trend gauges with their live thresholds, seizure-state indicator, and a model-status panel (warm-up, frozen flag, artifact count, MCU's own reported state).
-- Optional push alerts on state changes via any HTTP webhook (ntfy.sh, Pushover, etc.) — set `Config.alert_webhook`.
-- Every state change and session start/end is appended to `seizure_session.jsonl` for later review.
-- Edit the `Config` dataclass at the top of the file before running — at minimum set `port` (e.g. `COM3` on Windows, `/dev/ttyUSB0` on Linux/macOS).
+Set `port` in the `Config` class first. You get an 11-panel dashboard with the raw signal, spectrum, marker trends and state. Changes are saved to
+`seizure_session.jsonl`, and `Config.alert_webhook` can send push alerts through services such as ntfy.sh or Pushover.
 
-## 📱 Vera app (`app/vera_app.apk`)
+</details>
 
-A Flutter Android app that talks directly to the ESP32 over WiFi — no pairing with the Python script needed.
+<details>
+<summary><b>🔌 REST API and serial format</b></summary>
 
-- Connect your phone to the **`Vera_EEG_Cap`** WiFi network, then open the app.
-- Polls `/status` for live state, battery, and seizure duration; pulls `/eeg` for a live waveform.
-- Includes simulation buttons (NORMAL / BROWNOUT / BLACKOUT / POST-ICTAL) to demo the alert flow without needing a real seizure or even electrodes attached.
-- Not distributed via Play Store — sideload by enabling "Install unknown apps" for your file manager/browser, then open the `.apk`.
+The cap answers at `http://192.168.4.1`:
 
-## Quick start
+| Endpoint | Returns |
+|---|---|
+| `GET /status` | State, battery, seizure duration, thresholds and simulation flag; the motion firmware adds detector details |
+| `GET /eeg` | Last 128 samples, about 640 ms |
+| `GET /simulate?state=NORMAL\|BROWNOUT\|BLACKOUT\|POST-ICTAL` | Shows a state for demos; real detection keeps running |
 
-1. Wire the analog front-end per [`hardware/PIN_CONNECTIONS.md`](hardware/PIN_CONNECTIONS.md) (and the MPU9250 if you use it).
-2. Flash `firmware/eeg_motion/seizure_monitor_eeg_motion` (or `firmware/eeg_only/seizure_monitor_eeg` for EEG only) with Arduino IDE 2.x and the `esp32` board package 2.0.x; no extra libraries are needed. Change the Wi-Fi password first.
-3. Power from a **USB battery bank** once electrodes are on skin.
-4. Pick one or both:
-   - **Laptop:** connect via USB, set `port` in `analyzer/seizure_monitor.py`, run it.
-   - **Phone:** join the `Vera_EEG_Cap` Wi-Fi network, install and open `app/vera_app.apk`.
+**Serial, 115200 baud:** `eegValue baseline diff state adaptThreshold`, one line per sample. Lines starting with `#` are logs.
 
-## Known limitations
+</details>
 
-- One EEG channel; no spatial confirmation.
-- Heuristic thresholds inspired by the literature (Shoeb 2009, Gotman 1982, Subasi 2005); not a validated clinical classifier.
-- No electrical isolation; battery power is mandatory with skin contact.
-- The Wi-Fi AP uses a fixed, weak password (`12345678`) — change it before any real use.
-- The APK is unsigned, sideloaded and Android-only.
+## Repository map
+
+| Path | What is in it |
+|---|---|
+| `firmware/` | Both firmware versions, motion check, detector test and serial logger |
+| `analyzer/` | Python analyser and dashboard |
+| `app/` | Android app |
+| `hardware/` | Wiring reference |
+| `evaluation/` | Replay evaluation, stored results and audit scripts |
+| `paper/` | LaTeX source, figures and PDF |
+| `docs/` | Diagrams and audit report |
+
+## What is and is not verified
+
+| Piece | Status |
+|---|---|
+| Detection code | Replayed on CHB-MIT and SeizeIT2, results stored |
+| Firmware | Both versions compile for ESP32 (Arduino-ESP32 2.0.17). **Not timed on the device** |
+| Amplifier and filter | Nominal values, not measured on this build |
+| Recordings from the cap | None included |
+| Human testing | **None** |
+| EEG coverage | One channel, so no second channel to confirm an event |
+| Thresholds | Based on published work (Shoeb 2009, Gotman 1982, Subasi 2005), not a validated clinical classifier |
+| App | Android only, sideloaded |
+
+## Recognition
+
+🥇 **1st**, Respirare Medical Symposium, B.J. Government Medical College, Pune (2026)<br>
+🥇 **1st**, Hridaya Medical Symposium, Terna Medical College, Mumbai (2026)
 
 ## Roadmap
 
-- [ ] Bench characterization of the amplifier and the motion sensor
+- [ ] Bench tests of the amplifier and motion sensor
 - [ ] Overnight recordings and an ethics-approved study
-- [ ] Multi-channel acquisition and BLE streaming
-- [ ] On-device 50/60 Hz notch filter
-- [ ] EDF/BDF export; push notifications from the app
+- [ ] More EEG channels, and Bluetooth streaming
+- [ ] 50/60 Hz notch filter on the device
+- [ ] EDF/BDF export, and push notifications in the app
 
-## License
+## Tech stack
 
-See [`LICENSE`](LICENSE).
+ESP32 · Arduino C++ · EXG BioAmp Pill · MPU9250 · Python · SciPy · Matplotlib · Flutter · LaTeX
 
----
+## Licence
 
-*Research prototype — not for clinical or diagnostic use.*
+[MIT](LICENSE).
