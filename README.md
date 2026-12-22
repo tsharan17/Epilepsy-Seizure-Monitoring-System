@@ -15,6 +15,7 @@ Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The de
 ![app: Android, Flutter](https://img.shields.io/badge/app-Android,%20Flutter-02569b?logo=flutter&logoColor=white)
 ![tested on: CHB-MIT and SeizeIT2](https://img.shields.io/badge/tested%20on-CHB--MIT%20and%20SeizeIT2-6f42c1)
 ![status: research prototype](https://img.shields.io/badge/status-research%20prototype-orange)
+![awards: four 1st prizes](https://img.shields.io/badge/awards-four%201st%20prizes-d4a017)
 
 **[Safety](#safety-first)** · **[Evidence](#evidence)** · **[Paper](paper/iclt2026_epilepsy_alarm.pdf)** · **[Run it yourself](#run-it-yourself)**
 
@@ -36,7 +37,7 @@ Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The de
 
 ## Contents
 
-[Safety first](#safety-first) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Evidence](#evidence) · [Hardware](#hardware) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Recognition](#recognition) · [Roadmap](#roadmap) · [Tech stack](#tech-stack) · [Licence](#licence)
+[Safety first](#safety-first) · [Achievements](#achievements) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Evidence](#evidence) · [Hardware](#hardware) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Roadmap](#roadmap) · [Tech stack](#tech-stack) · [Licence](#licence)
 
 ## Safety first
 
@@ -46,6 +47,15 @@ Local alarms, a phone app over its own Wi-Fi, and a live Python analyser. The de
 >
 > There is **no electrical isolation**. When electrodes touch skin, power it **only from a USB battery bank**. If you or someone you care for has
 > epilepsy, talk to a neurologist about suitable monitoring.
+
+## Achievements
+
+**Four first prizes at medical symposia in 2026**
+
+🥇 **Confluence**, Seth GSMC and KEM Hospital, Mumbai<br>
+🥇 **Auxesis**, GGMC and Sir J.J. Group of Hospitals, Mumbai<br>
+🥇 **Respirare**, B.J. Government Medical College, Pune<br>
+🥇 **Hridaya**, Terna Medical College, Mumbai
 
 ## The problem
 
@@ -216,11 +226,6 @@ The cap answers at `http://192.168.4.1`:
 | EEG coverage | One channel, so no second channel to confirm an event |
 | Thresholds | Based on published work (Shoeb 2009, Gotman 1982, Subasi 2005), not a validated clinical classifier |
 | App | Android only, sideloaded |
-
-## Recognition
-
-🥇 **1st**, Respirare Medical Symposium, B.J. Government Medical College, Pune (2026)<br>
-🥇 **1st**, Hridaya Medical Symposium, Terna Medical College, Mumbai (2026)
 
 ## Roadmap
 
